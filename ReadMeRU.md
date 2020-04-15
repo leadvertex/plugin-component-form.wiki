@@ -1,3 +1,14 @@
+# Оглавление
+- [LeadVertex плагин формы](#LeadVertex-плагин-формы)
+- [Установка](#Установка)
+- [Форма](#Форма)
+- [FieldGroups и Fields](#FieldGroups-и-Fields)
+- [Markdown](#Markdown)
+- [ListOfEnum](#ListOfEnum)
+- [StaticValues/DynamicValues](#StaticValuesDynamicValues)
+- [Создание формы](#Создание-формы)
+- [Пример простой формы](#Пример-простой-формы)
+
 # LeadVertex плагин формы
 `\Leadvertex\Plugin\Components\Form` - компонент, который предназначен для простого создания собственной формы для LeadVertex.
 Каждая форма разделена на группы полей, которые могут иметь свое имя и описание, и все группы полей имеют свои
@@ -7,7 +18,6 @@
 ```shell script
 composer require leadvertex/plugin-component-form
 ```
-
 ### Форма
 `Form` это объект, который содержит массив `FieldGroups`, который, в свою очередь, содержит массив `Fields`.\
 Конструктор `Form` принимает эти значения:
@@ -16,25 +26,25 @@ composer require leadvertex/plugin-component-form
 - `fieldGroups` - массив `FieldGroups`.
 
 ### FieldGroups и Fields
-Каждый `FieldGroup` также имеет заголовок и описание в своем конструкторе. В дополнение к этому вам нужно передать массив `Fields`.\
-Список всех доступных `FieldDefinitions`:
-- `Boolean` - поле флажка, которое вы можете выключить или включить.
-- `Float` - числовое поле, которое вы можете заполнить числом с плавающей запятой.
-- `Integer` - числовое поле, которое вы можете заполнить целым числом.
-- `ListOfEnum` - может иметь пул статических значений и пул динамических значений. 
+Каждая форма имеет в своем составе массив `FieldGroup`.\
+`FieldGroup` - группа полей, которая имеет свой собственный заголовок, описание и массив с полями.\
+Каждое поле - один из возможных `FieldDefinition`. Список всех доступных `FieldDefinition`:
+- `BooleanDefinition` - чекбокс.
+- `FloatDefinition` - число с плавающей запятой.
+- `IntegerDefinition` - целое число.
+- `ListOfEnumDefinition` - может иметь пул статических значений и пул динамических значений.
 Для статических значений вам необходимо настроить пул `StaticValues`.
 Для динамических значений вам необходимо настроить пул `DynamicValues`.
-- `String` - текстовое поле, которое принимает значение `string`.
-- `Password` - текстовое поле, которое принимает значение `string`, которое будет проверено в соответствии с правилами пароля.
-- `Markdown` - текстовое поле, которое принимает значение `string`. Поддерживает [TUI markdown](https://nhn.github.io/tui.editor/latest/tutorial-example15-editor-with-all-plugins "TUI markdown") со всеми плагинами.
-- `File` - текстовое поле, которое принимает строку URI, которая должна приводить к файлу.
-- `Button` - кнопка с пользовательским текстом, которая отправляет форму.
+- `StringDefinition` - текст.
+- `PasswordDefinition` - текстовое поле, которое принимает значение `string`, которое будет проверено в соответствии с правилами пароля.
+- `MarkdownDefinition` - текстовое поле, которое поддерживает [Markdown](#Markdown).
+- `FileDefinition` - URI, по которому можно получить необходимый файл.
 
 Каждое из этих определений имеет название и описание. Также все `Fields` имеют свой валидатор и значение по умолчанию.
 Validator - функция, которая принимает значение для проверки, текущий объект `Field` и объект `FormData`.\
 Например, валидатор для `ListOfEnum` может выглядеть так:
 ```php
-$validator = function ($values, ListOfEnumDefinition $definition, FormData $form) {
+$validator = function ($values, ListOfEnumDefinition $definition, FormData $data) {
     $limit = $definition->getLimit();                                                                   // Получение текущего Limit для этого поля
     $errors = [];
 
@@ -52,7 +62,7 @@ $validator = function ($values, ListOfEnumDefinition $definition, FormData $form
         }
     }
 
-    if (!is_null($form->get('group_1')['isNew'])) {                                                     // Проверка с зависимостью от другого поля. Если поле isNew в первой группе полей заполнено
+    if (!is_null($data->get('group_1')['isNew'])) {                                                     // Проверка с зависимостью от другого поля. Если поле isNew в первой группе полей заполнено
          if(!isset($values['static_3']) || is_null($values['static_3'])) {                              // то в выбранных значениях обязательно должно присутствовать значение static_3
              $errors[] = 'static_3 should be picked with static_2';
          }
@@ -70,6 +80,12 @@ $fieldGroup = new FieldGroup(
     [new StringDefinition('FieldTitle', 'FieldDescription', $validator)]    // Массив полей
 );
 ```
+
+### Markdown
+Поле Markdown поддерживает [TUI markdown](https://nhn.github.io/tui.editor/latest/tutorial-example15-editor-with-all-plugins "TUI markdown") со всеми плагинами.
+### ListOfEnum
+
+### StaticValues/DynamicValues
 
 ### Поле StaticListOfEnum
 Поле `StaticListOfEnum` имеет предопределенный набор значений, которые можно выбрать.\
