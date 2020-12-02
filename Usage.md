@@ -228,11 +228,11 @@ $validator = function ($values, ListOfEnumDefinition $definition)
    if ($limit)
    {
       if ($limit->getMin() && (count($values) < $limit->getMin())) {
-         $errors[] = Translator::get('settings', 'LIST_OF_ENUM_VALIDATION_ERROR_MIN {min}', ['min' => $limit->getMin()]);
+         $errors[] = 'Выбрано меньше, чем минимальное {$limit->getMin()]}';
       }
 
       if ($limit->getMax() && count($values) > $limit->getMax()) {
-         $errors[] = Translator::get('settings', 'LIST_OF_ENUM_VALIDATION_ERROR_MIN {max}', ['max' => $limit->getMax()]);
+         $errors[] = 'Выбрано больше, чем максимальное {$limit->getMax()]}';
       }
    }
 
