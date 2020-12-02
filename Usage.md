@@ -202,6 +202,11 @@ $staticValues = new DynamicValues('http://example.com/getDynamicList');
 $limit = new Limit(1, 5);
 ```
 
+В классе реализованы методы:
+- `public function getMin(): ?int` - геттер поля `min`
+- `public function getMax(): ?int` - геттер поля `max`
+- `public function jsonSerialize()` - сериализует объект в значение, которое изначально может быть сериализовано функцией json_encode()
+
 ## Реализация поля `ListOfEnum` <a name="ListOfEnum"><a/>
 
 Как вы могли понять, реализация поля `ListOfEnum` выглядит одинакого для `StaticValues` и `DynamicValues`, разница только в реализации самих `StaticValues` и `DynamicValues`. Напишем простое поле `ListOfEnum`:
