@@ -118,8 +118,6 @@ $authorizationGroup = new \Leadvertex\Plugin\Components\Form\FieldGroup(
 - `groups` - массив объектов класса `\Leadvertex\Plugin\Components\Form\FieldGroup`
 - `button` - название кнопки, тип `string`
 
-Так же все поля, принимаемые классом `Form` в конструктор, могут быть типа [`callable`](https://www.php.net/manual/language.types.callable.php)
-
 Давайте по пробуем создать простую форму, используя созданную ранее группу полей:
 ```php
 $title = 'Form_title';
@@ -137,5 +135,50 @@ $form = new \Leadvertex\Plugin\Components\Form\Form(
 );
 ```
 
-Как видно в примере, для того, что-бы создать форму, достаточно передать в конструктор строки `title`, `description` и `button`. А так же объект класса \Leadvertex\Plugin\Components\Form\FieldGroup.
+Как видно в примере, для того, что-бы создать форму, достаточно передать в конструктор строки `title`, `description` и `button`. А так же объект класса `\Leadvertex\Plugin\Components\Form\FieldGroup`.
 
+Все поля, принимаемые классом `Form` в конструктор, могут быть типа [`callable`](https://www.php.net/manual/language.types.callable.php)
+
+Напишем пример формы, используя компонент для переводов [`plugin-component-translations`](https://github.com/leadvertex/plugin-component-translations):
+```php
+$form = new Form(
+    fn() => Translator::get('settings', 'form_title'),
+    fn() => Translator::get('settings', 'form_description'),
+    [
+        'authorization' => new FieldGroup(
+            Translator::get('settings', 'name_title'),
+            Translator::get('settings', 'name_description'),
+            [
+                'login' => new StringDefinition(
+                    'Login',
+                    null,
+                    function ($value) {
+                        $errors = [];
+                        if (!is_scalar($value)) {
+                            $errors[] = 'Invalid string';
+                        }
+                        return $errors;
+                    }
+                ),
+                'password' => new PasswordDefinition(
+                    'Password',
+                    'Password description',
+                    function ($value) {
+                        $errors = [];
+                        if (mb_strlen($value) < 6) {
+                            $errors[] = 'Password too short';
+                        }
+                        return $errors;
+                    }
+                )
+            ]
+        )
+    ],
+    Translator::get('settings', 'button_sing_in')
+);
+```
+
+Подробнее о компонент для переводов в документации по [ссылке](https://github.com/leadvertex/plugin-component-translations), а сейчас уточним, что метод `get` класса `Translator`, возвращает строку.
+
+В примере, в конструктор `Form` передаются поля `$title`, `$description` и `$button`, как `callback-функции`, которые возвращают перевод. 
+Данные `callback-функции` выполняются, непосредственно, когда будет запрошен вывод формы, это позволяет, например, получить перевод, непосредственно перед выводом формы, когда плагин уже настроен и знает выбранный пользователем язык. Если в данные поля, передать просто перевод, как например, `title` в конструктор `FieldGroup`, в таком случае, в данные поля будут записаны переводы для языка по-умолчанию, так как выполнится код в момент конфигурации плагина, то есть когда плагин еще не настроен, а значит не знает какой язык выберет пользователь. Поле `$fieldGroups` тоже может быть `callable`, если необходимо формировать группу непосредственно перед выводом формы. Это может быть полезно, когда у плагина несколько форм, и вторая форма формируется исходя из настроек, переданных в первой форме.
