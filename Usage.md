@@ -147,52 +147,6 @@ $form = new \Leadvertex\Plugin\Components\Form\Form(
 
 Как видно в примере, для того, что-бы создать форму, достаточно передать в конструктор строки `title`, `description` и `button`. А так же объект класса `\Leadvertex\Plugin\Components\Form\FieldGroup`.
 
-Все поля, принимаемые классом `Form` в конструктор, могут быть типа [`callable`](https://www.php.net/manual/language.types.callable.php)
-
-Напишем пример формы, используя компонент для переводов [`plugin-component-translations`](https://github.com/leadvertex/plugin-component-translations):
-```php
-$form = new Form(
-    fn() => Translator::get('settings', 'form_title'),
-    fn() => Translator::get('settings', 'form_description'),
-    [
-        'authorization' => new FieldGroup(
-            Translator::get('settings', 'name_title'),
-            Translator::get('settings', 'name_description'),
-            [
-                'login' => new StringDefinition(
-                    'Login',
-                    null,
-                    function ($value) {
-                        $errors = [];
-                        if (!is_scalar($value)) {
-                            $errors[] = 'Invalid string';
-                        }
-                        return $errors;
-                    }
-                ),
-                'password' => new PasswordDefinition(
-                    'Password',
-                    'Password description',
-                    function ($value) {
-                        $errors = [];
-                        if (mb_strlen($value) < 6) {
-                            $errors[] = 'Password too short';
-                        }
-                        return $errors;
-                    }
-                )
-            ]
-        )
-    ],
-    Translator::get('settings', 'button_sing_in')
-);
-```
-
-Подробнее о компонент для переводов в документации по [ссылке](https://github.com/leadvertex/plugin-component-translations), а сейчас уточним, что метод `get` класса `Translator`, возвращает строку.
-
-В примере, в конструктор `Form` передаются поля `$title`, `$description` и `$button`, как `callback-функции`, которые возвращают перевод. 
-Данные `callback-функции` выполняются, непосредственно, когда будет запрошен вывод формы, это позволяет, например, получить перевод, непосредственно перед выводом формы, когда плагин уже настроен и знает выбранный пользователем язык. Если в данные поля, передать просто перевод, как например, `title` в конструктор `FieldGroup`, в таком случае, в данные поля будут записаны переводы для языка по-умолчанию, так как выполнится код в момент конфигурации плагина, то есть когда плагин еще не настроен, а значит не знает какой язык выберет пользователь. Поле `$fieldGroups` тоже может быть `callable`, если необходимо формировать группу непосредственно перед выводом формы. Это может быть полезно, когда у плагина несколько форм, и вторая форма формируется исходя из настроек, переданных в первой форме.
-
 ## Класс `ListOfEnumDefinition` <a name="ListOfEnumDefinition"><a/>
 
 Класс `ListOfEnumDefinition` реализует поле `ListOfEnum`.
@@ -246,6 +200,69 @@ $staticValues = new DynamicValues('http://example.com/getDynamicList');
 Создадим простой объект класса `Limit`:
 ```php
 $limit = new Limit(1, 5);
+```
+
+## Реализация поля `ListOfEnum` <a name="ListOfEnum"><a/>
+
+Как вы могли понять, реализация поля `ListOfEnum` выглядит одинакого для `StaticValues` и `DynamicValues`, разница только в реализации самих `StaticValues` и `DynamicValues`. Напишем простое поле `ListOfEnum`:
+```php
+$title = 'Field_title';
+$description = 'Field description';
+$validator = function ($values, ListOfEnumDefinition $definition) 
+{
+   $limit = $definition->getLimit();
+
+   $errors = [];
+
+   if (!is_null($values) && !is_array($values))
+   {
+      $errors[] = Translator::get('settings', 'LIST_OF_ENUM_VALIDATION_INVALID_ARGUMENT');
+      return $errors;
+   }
+
+   if (is_null($values))
+   {
+      $values = [];
+   }
+
+   if ($limit)
+   {
+      if ($limit->getMin() && (count($values) < $limit->getMin())) {
+         $errors[] = Translator::get('settings', 'LIST_OF_ENUM_VALIDATION_ERROR_MIN {min}', ['min' => $limit->getMin()]);
+      }
+
+      if ($limit->getMax() && count($values) > $limit->getMax()) {
+         $errors[] = Translator::get('settings', 'LIST_OF_ENUM_VALIDATION_ERROR_MIN {max}', ['max' => $limit->getMax()]);
+      }
+   }
+
+   return $errors;
+};
+$valuesList = new StaticValues([
+    "static_1" => [ 
+        'title' => 'Value1',
+        'group' => 'Group1'
+    ],
+    "static_2" => [ 
+        'title' => 'Value2',
+        'group' => 'Group1'
+    ],
+    "static_3" => [ 
+        'title' => 'Value3',
+        'group' => 'Group2'
+    ],
+]);
+$limit = new Limit(1, 2);
+$default = [static_1];
+
+$field = new ListOfEnumDefinition(
+    $title,
+    $description,
+    $validator, 
+    $valuesList,
+    $limit,
+    $default
+);
 ```
 
 ## Класс FieldGroup <a name="FieldGroup"><a/>
