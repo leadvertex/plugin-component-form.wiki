@@ -7,8 +7,7 @@
    - [Класс StaticValues](#StaticValues)
    - [Класс DynamicValues](#DynamicValues)
    - [Класс Limit](#Limit)
-- [Класс FieldGroup](#FieldGroup)
-- [Класс From](#FieldGroup)
+
 ## С чего начать? <a name="letsStart"></a>
 
 Компонент позволяет создавать формы плагина для Leadvertex.
@@ -185,10 +184,10 @@ $staticValues = new StaticValues([
 Объект класса `DynamicValues` содержит в себе массив полей, каждое из которых имеет название и группу.
 Напишем простое поле `ListOfEnumDefinition`, используя `DynamicValues`:
 ```php
-$staticValues = new DynamicValues('http://example.com/getDynamicList');
+$dynamicValues = new DynamicValues('http://example.com/autocomplete/example');
 ```
-По ссылке должен возвращаться массив полей, каждое из которых имеет название и группу.
-Для этого, вы можете написать свой класс, который должен реализовывать интерфейс [`AutocompleteInterface`](#AutocompleteInterface)
+По ссылке должен возвращаться список значений, каждое из которых имеет название и группу.
+Для этого, вы можете написать свой класс, который должен реализовывать интерфейс `AutocompleteInterface`, подробнее о реализации подобного класса в соответствующем [разделе](#AutocompleteInterface).
 
 ### Класс `Limit` <a name="Limit"><a/>
 
@@ -209,7 +208,7 @@ $limit = new Limit(1, 5);
 
 ## Реализация поля `ListOfEnum` <a name="ListOfEnum"><a/>
 
-Как вы могли понять, реализация поля `ListOfEnum` выглядит одинакого для `StaticValues` и `DynamicValues`, разница только в реализации самих `StaticValues` и `DynamicValues`. Напишем простое поле `ListOfEnum`:
+Реализация поля `ListOfEnum` выглядит одинаково для `StaticValues` и `DynamicValues`:
 ```php
 $title = 'Field_title';
 $description = 'Field description';
@@ -221,7 +220,7 @@ $validator = function ($values, ListOfEnumDefinition $definition)
 
    if (!is_null($values) && !is_array($values))
    {
-      $errors[] = Translator::get('settings', 'LIST_OF_ENUM_VALIDATION_INVALID_ARGUMENT');
+      $errors[] = "Ошибка валидации";
       return $errors;
    }
 
@@ -269,7 +268,121 @@ $field = new ListOfEnumDefinition(
     $default
 );
 ```
+Класс реализующий `AutocompleteInterface` <a name="AutocompleteInterface"></a>
 
-## Класс FieldGroup <a name="FieldGroup"><a/>
+Данный класс, реализуя `AutocompleteInterface`, позволяет формировать и возвращать по ссылке на него, массив полей для `ListOfEnumDefinition`.
 
-## Класс Form <a name="Form"><a/>
+Должны быть реализованы:
+- `public function query(string $query): array;`  принимает на вход значение параметров, переданных в ссылке и возвращает и формирует список для `ListOfEnumDefinition`.
+- `public function values(array $values): array;` принимает на вход значение параметров, переданных в ссылке в виде массива и формирует список для `ListOfEnumDefinition`.
+- `public function validate(array $values): bool;` валидатор, для проверки корректности сформированного списка.
+
+Напишем наш класс и созПример реализации:
+```php
+namespace Leadvertex\Plugin\Instance\Macros\Autocomplete;
+
+class Example implements AutocompleteInterface
+{
+
+    public function query(?string $query): array
+    {
+        if (trim($query) === '') {
+            $query = 1;
+        }
+
+        $values = [];
+        if (preg_match('~^\d+$~', $query)) {
+            for ($i = 1; $i <= (int)$query; $i++) {
+                $values["dynami_{$i}"] = [
+                    'title' => "Строка #{$i}",
+                    'group' => "Группа #{$i}"
+                ];
+            }
+        }
+        return $values;
+    }
+
+    public function values(array $values): array
+    {
+        $result = [];
+
+        sort($values);
+        array_filter($values, function ($value) {
+            return preg_match('~^dynamic_\d+$~', $value);
+        });
+
+        foreach ($values as $value) {
+            $result[$value] = [
+                'title' => "Строка #{$value}",
+                'group' => "Группа #{$value}"
+            ];
+        }
+        return $result;
+    }
+
+    public function validate(array $values): bool
+    {
+        foreach ($values as $value) {
+            if (is_null($value)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+}
+```
+
+Давайте по пробуем запросить список:
+```
+GET http://example.com/autocomplete/example
+```
+
+В ответ получим:
+
+```json
+{
+  "dynami_1": {
+    "title": "Строка #1",
+    "group": "От 1 до 10"
+  }
+}
+```
+
+Запросим:
+```
+GET http://example.com/autocomplete/example?query=3
+```
+```json
+{
+  "dynami_1": {
+    "title": "Строка #1",
+    "group": "Группа #1"
+  },
+  "dynami_2": {
+    "title": "Строка #2",
+    "group": "Группа #2"
+  },
+  "dynami_3": {
+    "title": "Строка #3",
+    "group": "Группа #3"
+  }
+}
+```
+
+Запросим:
+```
+GET http://example.com/autocomplete/example?query[]=9&query[]=10
+```
+```json
+{
+  "9": {
+    "title": "Строка #9",
+    "group": "Группа #9"
+  },
+  "10": {
+    "title": "Строка #10",
+    "group": "Группа #10"
+  }
+}
+```
